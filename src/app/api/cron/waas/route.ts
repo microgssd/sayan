@@ -15,7 +15,7 @@ export async function GET(req: Request) {
   const day = new Date().toISOString().slice(0, 10);
   await WebhookLog.updateOne(
     { dedupeKey: `cron:${day}` },
-    { dedupeKey: `cron:${day}`, type: 'daily job', ok: out.errors.length === 0, error: out.errors.slice(0, 3).join('; '), summary: `${out.checked} checked, ${out.suspended} suspended, ${out.retries} retries, ${out.reminders} reminders`, createdAt: new Date() },
+    { dedupeKey: `cron:${day}`, type: 'daily job', ok: out.errors.length === 0, error: out.errors.slice(0, 3).join('; '), summary: `${out.checked} checked, ${out.suspended} suspended, ${out.reminders} reminders`, createdAt: new Date() },
     { upsert: true },
   );
   return Response.json(out);

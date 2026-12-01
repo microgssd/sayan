@@ -157,6 +157,7 @@ export type SiteStatus = 'active' | 'suspended';
 export const EVENT_TYPES = [
   'payment_received', 'payment_failed', 'payment_due', 'payment_reminder', 'final_warning',
   'site_suspended', 'site_restored',
+  'plan_subscribed', 'plan_cancelled',
   'project_started', 'project_status', 'project_delivered', 'project_paused', 'invoice_sent', 'note',
 ] as const;
 export type EventType = (typeof EVENT_TYPES)[number];

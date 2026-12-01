@@ -1,92 +1,83 @@
 'use client';
 
+import { Wrench, RefreshCw } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { MaintenancePage, MaintenancePageStatic } from './maintenance-page';
 
-interface SiteGuardProps {
-  children: React.ReactNode;
-  siteKey: string;
-  /** Fallback while checking */
-  fallback?: React.ReactNode;
-}
-
-interface StatusResponse {
-  status: 'active' | 'suspended' | 'unknown';
+interface MaintenancePageProps {
+  /** Optional custom message from admin */
+  message?: string;
+  /** Optional client payment link shown while the site is suspended */
   payUrl?: string;
-  maintenanceMessage?: string;
-  siteOverride?: 'none' | 'suspend';
+  /** Retry interval in ms */
+  retryInterval?: number;
 }
 
-export function SiteGuard({ children, siteKey, fallback }: SiteGuardProps) {
-  const [status, setStatus] = useState<StatusResponse | null>(null);
-  const [error, setError] = useState(false);
+export function MaintenancePage({ message, payUrl, retryInterval = 60000 }: MaintenancePageProps) {
+  const [checking, setChecking] = useState(false);
 
   useEffect(() => {
-    let mounted = true;
-    const controller = new AbortController();
+    const interval = setInterval(() => {
+      setChecking(true);
+      // The page will reload automatically when site is restored
+      window.location.reload();
+    }, retryInterval);
+    return () => clearInterval(interval);
+  }, [retryInterval]);
 
-    async function checkStatus() {
-      try {
-        const res = await fetch(`/api/waas/status/${siteKey}`, {
-          signal: controller.signal,
-          cache: 'no-store',
-        });
-        if (res.ok) {
-          const data = await res.json();
-          if (mounted) setStatus(data);
-        } else {
-          if (mounted) setError(true);
-        }
-      } catch {
-        if (mounted) setError(true);
-      }
-    }
+  return (
+    <main className="grid min-h-[100svh] place-items-center px-5 py-10" style={{ background: '#f8fafc' }}>
+      <div className="w-full max-w-md text-center">
+        <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-slate-100">
+          <Wrench className="h-8 w-8 text-slate-600" />
+        </div>
+        <h1 className="text-2xl font-extrabold tracking-tight text-slate-900">
+          Scheduled Maintenance
+        </h1>
+        <p className="mt-3 text-slate-600">
+          {message || 'We\'re performing scheduled maintenance to improve your experience. The site will be back shortly.'}
+        </p>
 
-    checkStatus();
-    // Re-check every 2 minutes
-    const interval = setInterval(checkStatus, 120000);
-    return () => {
-      mounted = false;
-      controller.abort();
-      clearInterval(interval);
-    };
-  }, [siteKey]);
+        {payUrl && (
+          <a
+            href={payUrl}
+            className="mt-5 inline-flex items-center justify-center rounded-lg bg-slate-900 px-5 py-3 text-sm font-semibold text-white transition hover:bg-slate-700"
+          >
+            View payment instructions
+          </a>
+        )}
 
-  // Still loading
-  if (status === null && !error) {
-    return fallback ?? (
-      <div className="min-h-[100svh] flex items-center justify-center">
-        <div className="animate-pulse text-center">
-          <div className="h-8 w-48 bg-slate-200 rounded mx-auto mb-4" />
-          <div className="h-4 w-32 bg-slate-200 rounded mx-auto" />
+        <div className="mt-6 rounded-xl border border-slate-200 bg-white p-5 text-left">
+          <div className="flex items-center gap-2 text-sm text-slate-500">
+            <RefreshCw className={`h-4 w-4 ${checking ? 'animate-spin' : ''}`} />
+            <span>Checking for restoration automatically...</span>
+          </div>
+          <p className="mt-3 text-xs text-slate-400">
+            This page will refresh automatically when the site is back online.
+          </p>
         </div>
       </div>
-    );
-  }
-
-  // Error or unknown site key - show children (fail open for safety)
-  if (error || status?.status === 'unknown') {
-    return <>{children}</>;
-  }
-
-  // Site suspended - show maintenance page
-  if (status?.status === 'suspended') {
-    return <MaintenancePage message={status.maintenanceMessage} payUrl={status.payUrl} />;
-  }
-
-  // Site active
-  return <>{children}</>;
+    </main>
+  );
 }
 
-/** Server-side helper for middleware/SSR */
-export async function getSiteStatus(siteKey: string): Promise<StatusResponse | null> {
-  try {
-    const base = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
-    const res = await fetch(`${base}/api/waas/status/${siteKey}`, {
-      cache: 'no-store',
-      headers: { 'User-Agent': 'SiteGuard/1.0' },
-    });
-    if (res.ok) return res.json();
-  } catch {}
-  return null;
+/** Server-side version for middleware/SSR */
+export function MaintenancePageStatic({ message }: { message?: string }) {
+  return (
+    <main className="grid min-h-[100svh] place-items-center px-5 py-10" style={{ background: '#f8fafc' }}>
+      <div className="w-full max-w-md text-center">
+        <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-slate-100">
+          <Wrench className="h-8 w-8 text-slate-600" />
+        </div>
+        <h1 className="text-2xl font-extrabold tracking-tight text-slate-900">
+          Scheduled Maintenance
+        </h1>
+        <p className="mt-3 text-slate-600">
+          {message || 'We\'re performing scheduled maintenance to improve your experience. The site will be back shortly.'}
+        </p>
+        <p className="mt-6 text-xs text-slate-400">
+          Please check back in a few minutes.
+        </p>
+      </div>
+    </main>
+  );
 }

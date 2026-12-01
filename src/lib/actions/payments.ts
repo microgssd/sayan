@@ -137,13 +137,13 @@ export async function createPayment(fd: FormData): Promise<ActionResult> {
       if (inv) await Invoice.updateOne({ _id: inv._id }, { status: 'sent', sentAt: new Date(), sentTo: 'Automatic receipt' }).session(session);
 
       return { pay, inv };
-    }).then(async (result) => {
+    }).then(async (result): Promise<ActionResult> => {
       if (!result) return { ok: false, error: 'Transaction failed' };
       const { pay, inv } = result;
       await afterAdminPayment(pay._id).catch((e) => console.error('[waas]', e.message));
       refresh();
-      return { ok: true, message: inv ? `Payment recorded. Invoice ${inv.number} is ready to send.` : 'Payment recorded.' };
-    }).catch(async (err) => {
+      return { ok: true as const, message: inv ? `Payment recorded. Invoice ${inv.number} is ready to send.` : 'Payment recorded.' };
+    }).catch(async (err): Promise<ActionResult> => {
       if (err instanceof mongoose.mongo.MongoServerError && err.code === 11000) {
         return fail('A payment with this reference already exists.');
       }

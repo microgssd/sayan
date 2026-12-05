@@ -152,7 +152,7 @@ function DayArc({ hour }: { hour: number }) {
       <path d="M12 56 A48 48 0 0 1 108 56" fill="none" stroke="rgb(var(--line))" strokeWidth="2" strokeDasharray="3 5" strokeLinecap="round" />
       <motion.path d="M12 56 A48 48 0 0 1 108 56" fill="none" stroke={body} strokeWidth="2.5" strokeLinecap="round" style={{ pathLength: lit }} opacity={0.85} />
       <line x1="4" y1="56" x2="116" y2="56" stroke="rgb(var(--line))" strokeWidth="1.5" />
-      <motion.circle cx={cx} cy={cy} r="12" fill={body} opacity={0.18} animate={{ r: [10, 14, 10] }} transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }} />
+      <motion.circle cx={cx} cy={cy} r="12" fill={body} opacity={0.18} style={{ transformBox: 'fill-box', transformOrigin: 'center' }} animate={{ scale: [10 / 12, 14 / 12, 10 / 12] }} transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }} />
       {day ? (
         <motion.circle cx={cx} cy={cy} r="6.5" fill={body} />
       ) : (
